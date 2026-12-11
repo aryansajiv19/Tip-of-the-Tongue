@@ -4,7 +4,7 @@ import { loadProfile } from './guess/profile.js';
 
 const profile = config.profilePath ? await loadProfile(config.profilePath) : undefined;
 const app = await buildApp(profile ? { profile } : {});
-await app.listen({ port: config.port, host: '127.0.0.1' });
+await app.listen({ port: config.port, host: config.host });
 app.log.info(
   `guesser: ${config.anthropicApiKey ? config.anthropicModel : 'mock (no ANTHROPIC_API_KEY)'}`,
 );

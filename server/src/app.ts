@@ -2,6 +2,7 @@ import { appendFileSync } from 'node:fs';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import Fastify, { type FastifyRequest } from 'fastify';
 import websocket from '@fastify/websocket';
+import { createDailyBudget } from './budget.js';
 import { config } from './config.js';
 import { ClientEventSchema, type ServerEvent } from './events.js';
 import { createGlossaryBuilder, type GlossaryBuilder } from './guess/glossary.js';
@@ -23,6 +24,8 @@ function traceTo(file: string) {
 const GLOSSARY_TIMEOUT_MS = 20_000;
 const HEARTBEAT_MS = 15_000;
 const MAX_MESSAGE_BYTES = 512 * 1024;
+// Audio arrives as 16 kHz mono 16-bit PCM.
+const AUDIO_BYTES_PER_MINUTE = 16_000 * 2 * 60;
 
 export interface AppDeps {
   // Receives the server log lines (one JSON object per line); tests use it to check what is logged.
@@ -42,6 +45,9 @@ export interface AppDeps {
   allowedOrigins?: string[];
   // Server-side speech-to-text; defaults to Deepgram when DEEPGRAM_API_KEY is set.
   deepgram?: Pick<DeepgramOptions, 'apiKey' | 'language' | 'connect' | 'now' | 'recoverAfterMs'>;
+  // Default to config.dailyClaudeCalls / config.dailyDeepgramMinutes; tests set them.
+  dailyClaudeCalls?: number;
+  dailyDeepgramMinutes?: number;
   // Lets tests shorten the timings.
   session?: Partial<Omit<SessionOptions, 'guess' | 'profile'>>;
 }
@@ -60,7 +66,7 @@ export async function buildApp(deps: AppDeps = {}) {
   });
   await app.register(websocket, { options: { maxPayload: MAX_MESSAGE_BYTES } });
 
-  const guess =
+  const baseGuess =
     deps.guess ??
     createGuesser({
       model: config.anthropicModel,
@@ -72,7 +78,7 @@ export async function buildApp(deps: AppDeps = {}) {
   // Injected guessers (tests) count as real ones.
   const guesserKind = deps.guess || config.anthropicApiKey ? 'claude' : 'mock';
 
-  const buildGlossary =
+  const baseGlossary =
     deps.buildGlossary ??
     createGlossaryBuilder({
       model: config.anthropicModel,
@@ -80,6 +86,18 @@ export async function buildApp(deps: AppDeps = {}) {
       onFailure: (info) => app.log.warn(info, 'glossary: Claude call failed'),
       ...(config.anthropicApiKey ? { apiKey: config.anthropicApiKey } : {}),
     });
+
+  // Over the day's budget a guess fails as "busy" (the page says so) and a glossary is skipped.
+  const claudeLimit = deps.dailyClaudeCalls ?? config.dailyClaudeCalls;
+  const claudeBudget = claudeLimit === undefined ? undefined : createDailyBudget(claudeLimit);
+  const guess: Guesser = (input, signal) =>
+    !claudeBudget || claudeBudget.take()
+      ? baseGuess(input, signal)
+      : Promise.resolve({ candidates: [], abstain: true, latencyMs: 0, error: true, status: 429 });
+  const buildGlossary: GlossaryBuilder = (doc) =>
+    !claudeBudget || claudeBudget.take() ? baseGlossary(doc) : Promise.resolve(undefined);
+  const audioLimit = deps.dailyDeepgramMinutes ?? config.dailyDeepgramMinutes;
+  const audioBudget = audioLimit === undefined ? undefined : createDailyBudget(audioLimit);
 
   // Browsers always send Origin on a WebSocket upgrade; other sites must not reach this socket.
   // Non-browser clients (tests, eval) send none and are allowed.
@@ -123,6 +141,7 @@ export async function buildApp(deps: AppDeps = {}) {
       deps.deepgram ??
       (config.deepgramApiKey ? { apiKey: config.deepgramApiKey, language: 'en' } : undefined);
     let sttMode: 'deepgram' | 'browser' = deepgramOpts ? 'deepgram' : 'browser';
+    let audioSpent = false;
     // The stream and the session refer to each other, but only after both exist.
     const stt = deepgramOpts
       ? createDeepgramStream({
@@ -201,9 +220,22 @@ export async function buildApp(deps: AppDeps = {}) {
     socket.on('message', (raw, isBinary) => {
       if (isBinary) {
         // Audio for server-side speech-to-text; ignored when it is off.
-        if (!stt) return;
-        if (Array.isArray(raw)) stt.send(Buffer.concat(raw));
-        else stt.send(Buffer.isBuffer(raw) ? raw : Buffer.from(raw));
+        if (!stt || audioSpent) return;
+        const audio = Array.isArray(raw)
+          ? Buffer.concat(raw)
+          : Buffer.isBuffer(raw)
+            ? raw
+            : Buffer.from(raw);
+        if (audioBudget && !audioBudget.take(audio.length / AUDIO_BYTES_PER_MINUTE)) {
+          // The day's Deepgram minutes are gone: the page carries on with its own speech recognition.
+          app.log.warn('deepgram: daily minutes used up, switching to browser speech recognition');
+          audioSpent = true;
+          stt.close();
+          sttMode = 'browser';
+          send({ type: 'session.ready', stt: 'browser', guesser: guesserKind });
+          return;
+        }
+        stt.send(audio);
         return;
       }
       let json: unknown;

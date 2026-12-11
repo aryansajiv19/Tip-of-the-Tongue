@@ -35,6 +35,8 @@ You need Node 22 (`nvm use`) and a Mac for the desktop overlay. On Windows or Li
 2. Copy `.env.example` to `.env` and add `ANTHROPIC_API_KEY` (word guessing with Claude Haiku) and `DEEPGRAM_API_KEY` (streaming speech-to-text with word timings and speaker labels; the desktop app needs it).
 3. `npm run demo`, allow the microphone, press play, and pause mid-sentence: "I need to book the… the thing you fly in". The first launch downloads the Electron runtime once (about 30 s).
 
+To host a public web link on your own keys, with daily spending caps, see [docs/HOSTING.md](docs/HOSTING.md).
+
 No keys? `npm run dev` runs the web version at http://localhost:5173 with a mock guesser and the browser's speech recognition. Other settings are in `.env.example`.
 
 ### Test it yourself
