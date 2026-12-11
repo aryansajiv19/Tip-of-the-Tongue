@@ -39,8 +39,6 @@
 
 Everyone loses a word now and then, and on a call the cost is visible: the pause stretches, someone jumps in, the point lands weaker. Tip of the Tongue is built for people whose work is talking (meetings, sales, support and recruiting calls, interviews), for people working in their second language, and for people who lose words more often than most, for example after a concussion, with a stammer, fatigue or brain fog, with aphasia, or later in life. It is a conversation aid, not a medical device.
 
-Built for the **Hiya Voice AI Challenge, Real-time Assistance track**.
-
 ## Engineering highlights
 
 - **A guess before you've finished pausing.** The Claude call starts after 300 ms of silence, before the stall is confirmed, and streams. If you carry on talking, the call is aborted; if the stall is confirmed, the answer is usually ready, so the pop-up lands 1.4–1.7 s after your last word.
@@ -73,6 +71,7 @@ The server holds one session per connection. It keeps the transcript in memory, 
   <tr>
     <td align="center"><img src="docs/assets/state-accepted.png" width="260" alt="Accepted: the word you said is confirmed"><br><sub><b>Accepted</b>: you said it</sub></td>
     <td align="center"><img src="docs/assets/state-first-run.png" width="260" alt="First run: how should I help when you are stuck?"><br><sub><b>First run</b></sub></td>
+    <td align="center"><img src="docs/assets/state-settings-short.png" width="260" alt="Settings: how it helps (first sound, whole word, only when I ask) and how quickly it offers words"><br><sub><b>Settings</b>: help level and speed</sub></td>
   </tr>
 </table>
 

@@ -1,7 +1,5 @@
 # Product brief
 
-Entry for the Hiya Voice AI Challenge, **Real-time Assistance** track.
-
 ## What it does
 
 A live word-finding companion for anyone who loses a word mid-conversation: in a meeting, on a customer call, or day to day. People with aphasia are one important group, not the only one.
