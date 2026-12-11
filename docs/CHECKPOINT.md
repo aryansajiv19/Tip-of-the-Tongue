@@ -2,9 +2,11 @@
 
 Single source of current status. Updated by the lead session when a branch lands or a decision changes.
 
-_Last updated: 2026-11-11, overnight round_
+_Last updated: 2026-12-11, hosted web demo_
 
 ## Now
+
+**2026-12-11:** hosted web demo merged (#137): `Dockerfile` + `render.yaml`, daily caps shared by all visitors (`DAILY_CLAUDE_CALLS`, `DAILY_DEEPGRAM_MINUTES`). Owner to do: deploy on Render (New › Blueprint, paste both keys, set spending limits in both consoles) and put the URL in the README and on the CV. Not yet checked: the Docker build itself (no local daemon; Render builds it). See `docs/HOSTING.md`.
 
 **2026-11-11 overnight round (owner asleep, lead autonomous):** merged #103–#125. That covers:
 
