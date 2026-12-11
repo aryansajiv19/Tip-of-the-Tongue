@@ -122,7 +122,7 @@ What works today:
 Scope (owner, 2026-11-10): a runnable, decent prototype, not a perfect product. Two tries, then park it. For now it is demoed from the owner's Mac with the `.env` keys (`npm run demo`); user accounts and own keys come later.
 
 1. The owner (2026-11-12): the brag demo video (longer, 80–90% of the product; plan G was paused overnight), GitHub polish, the write-up, then submit.
-2. The owner: send the Hiya logo file (the tray and app icons are placeholders); rotate keys; delete stale remote branches from rebases.
+2. The owner: rotate keys; delete stale remote branches from rebases.
 3. Parked: similar voices merged by Deepgram's labels (s30); a describing stall read across the other person's words (#124 didn't help live); café-noise accuracy; other-speaker pop-ups without speaker labels; one holdout run before any final write-up; code signing and notarisation; a Windows build; a Deepgram "Could not reach" seen once on the first key check (not reproduced).
 
 Workers (all idle at the end of the round): c1 (detector, guesser, session), 4c (web UI), 93 (desktop app, packaging), 75 (`aryansajiv-75`, speech-to-text, audio, languages). One `~/tott-*` worktree each, removed after merge. Rules for the shared machine are in CLAUDE.md. Code map: `graphify-out/` in the lead's checkout.

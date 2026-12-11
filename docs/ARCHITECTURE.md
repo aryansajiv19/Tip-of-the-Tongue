@@ -112,7 +112,7 @@ A compact drawer under the pill (opened from the context button, closed by defau
 
 ## Where this could go
 
-- Phone-call mode for anyone who dreads calls (link to Hiya's call products).
+- Phone-call mode for anyone who dreads calls.
 - On-device STT for privacy; personal vocabulary learned over time with consent.
 
 ## Evaluation
