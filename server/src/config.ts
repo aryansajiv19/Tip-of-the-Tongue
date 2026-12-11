@@ -12,8 +12,13 @@ const num = (name: string, fallback: number): number => {
   return value;
 };
 
+const optionalNum = (name: string): number | undefined =>
+  process.env[name] ? num(name, 0) : undefined;
+
 export const config = {
   port: num('PORT', 3000),
+  // 127.0.0.1 keeps the server private to this machine; a hosted deploy sets 0.0.0.0.
+  host: process.env.HOST || '127.0.0.1',
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || undefined,
   anthropicModel: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
   // Optional: server-side speech-to-text with real word timings. Without it the browser's own
@@ -27,6 +32,8 @@ export const config = {
       .split(',')
       .map((o) => o.trim())
       .filter(Boolean),
+    // Render sets this to the service's public https URL.
+    ...(process.env.RENDER_EXTERNAL_URL ? [process.env.RENDER_EXTERNAL_URL] : []),
     // The page served from this port (WEB_DIST) talks to its own socket.
     ...(process.env.WEB_DIST
       ? [
@@ -52,6 +59,11 @@ export const config = {
   // Start guessing after this much silence, before the stall is confirmed. 0 turns it off.
   // Each unconfirmed pause costs one extra Claude call.
   speculateAfterMs: num('SPECULATE_AFTER_MS', 300),
+  // Daily caps shared by every visitor, for a public link on the owner's keys. Unset = no cap.
+  // Claude calls (guesses and brief glossaries): past it, the page shows the service as busy.
+  dailyClaudeCalls: optionalNum('DAILY_CLAUDE_CALLS'),
+  // Minutes of audio sent to Deepgram: past it, sessions switch to the browser's own speech.
+  dailyDeepgramMinutes: optionalNum('DAILY_DEEPGRAM_MINUTES'),
   // Optional personal profile (see data/profiles/example.json). Off by default.
   profilePath: process.env.PROFILE_PATH || undefined,
   cooldownMs: 8000,

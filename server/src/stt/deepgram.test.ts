@@ -365,6 +365,21 @@ describe('server with Deepgram', () => {
     await app.close();
   });
 
+  it("switches to browser speech once the day's Deepgram minutes are used up", async () => {
+    const dg = await fakeDeepgram(() => undefined);
+    servers.push(dg.wss);
+    // 0.01 minutes is 19,200 bytes of 16 kHz audio: three 6,400-byte chunks fit, the fourth does not.
+    const { app, ws, events } = await connectClient({
+      dailyDeepgramMinutes: 0.01,
+      deepgram: { apiKey: 'k', language: 'en', connect: dg.connect },
+    });
+    for (let i = 0; i < 5; i++) ws.send(Buffer.alloc(6400));
+    await expect.poll(() => events.at(-1)).toMatchObject({ type: 'session.ready', stt: 'browser' });
+    expect(dg.messages.filter((m) => m === 'audio').length).toBeLessThanOrEqual(3);
+    ws.close();
+    await app.close();
+  });
+
   it('words still in flight from Deepgram after a reset are not shown or used', async () => {
     let socket: WebSocket | undefined;
     const dg = await fakeDeepgram((ws) => (socket = ws));

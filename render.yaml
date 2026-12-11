@@ -1,0 +1,17 @@
+# Render Blueprint for the hosted web demo (docs/HOSTING.md). Keys are entered in the dashboard.
+services:
+  - type: web
+    name: tip-of-the-tongue
+    runtime: docker
+    # The free plan sleeps after 15 idle minutes and takes about a minute to wake.
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: DAILY_CLAUDE_CALLS
+        value: '2000'
+      - key: DAILY_DEEPGRAM_MINUTES
+        value: '300'
