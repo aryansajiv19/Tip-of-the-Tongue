@@ -119,6 +119,15 @@ Listens, notices the struggle, guesses the word from context, and offers it quie
 
   Caveats: scripted conversations written by us, text on a virtual clock, not real speech; the dev conversations were used to tune, so the holdout (8 stall moments, one run, wide interval) is the only untouched figure; results vary between runs; not tested with people with aphasia.
 
+- **The early guess, measured (2026-12-13; a timing simulation, not a live run).** The session starts the Claude call 300 ms into a pause (`SPECULATE_AFTER_MS`), before the stall is confirmed. To see what that buys, we replayed the 27 dev conversations through the real session on the virtual clock with the early guess on (300 ms) and off (0). Each call took a latency drawn from 824 real Haiku calls in an earlier dev run (p50 530 ms, p90 700 ms), and a stand-in guesser that always answers confidently, so every confirmed stall gives a pop-up. This measures timing only, not whether the word is right. Three seeds agreed within about 20 ms; the clock steps in 100 ms.
+
+  | Early guess | Claude calls | Pop-ups | Silence before the pop-up, mean / p90 |
+  | ----------- | ------------ | ------- | ------------------------------------- |
+  | On (300 ms) | 770          | ~255    | 1.36 s / 1.6 s                        |
+  | Off         | 284          | ~168    | 1.74 s / 2.3–2.4 s                    |
+
+  On the 146 lines that got a pop-up both ways, the early guess saved a median of 400 ms (p90 700 ms). On 15 more lines it was the only way a pop-up appeared at all: without it, the answer arrived after the user had started talking again. The cost is about 2.7 times the calls. Medians alone mislead here: with the early guess off, the slow cases drop out instead of counting as slow. Not checked with live audio or a fresh real-key run.
+
 ## Approach and why
 
 No training; speech-to-text + rules + Claude + a confidence gate. Silence is a feature.
